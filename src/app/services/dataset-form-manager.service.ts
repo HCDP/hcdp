@@ -827,7 +827,7 @@ export class DatasetFormManagerService {
     let dsTemperatureDatasetDisplayData = new DisplayData("Downscaled future projections for temperature data.", "Temperature Projections", "ds_temp");
     let ndviDatasetDisplayData = new DisplayData("NDVI is used to quantify vegetation greenness and is useful in understanding vegetation density and assessing changes in plant health. NDVI is calculated as a ratio between the red (R) and near infrared (NIR) values", "Normalized Difference Vegetation Index (NDVI)", "ndvi");
     let rhDatasetDisplayData = new DisplayData("Relative humidity data", "Relative Humidity", "rh");
-    let ignitionProbDatasetDisplayData = new DisplayData("Probability of large (8+ acre) fire ignition based on current and past climate conditions", "Wildfire Potential Index", "ignition_probability");
+    let ignitionProbDatasetDisplayData = new DisplayData("A continuous scale from 0 to 1 characterizing the relative favorability of environmental conditions for wildfire occurrence.", "Wildfire Potential Index", "ignition_probability");
     let spiDatasetDisplayData = new DisplayData("The Standardized Precipitation Index (SPI) is a drought index based solely on rainfall data. It is calculated by fitting a gamma probability distribution to long-term precipitation records and standardizing the results. Values below -1 are typically classified as drought conditions. The more negative the SPI value, the more severe the drought.", "Standardized Precipitation Index (SPI)", "spi");
 
     let contemporaryRainfallClimatologyDatasetDisplayData = new DisplayData("Mean rainfall climatologies", "Mean Rainfall", "contemporary_mean_rf_climatology");
