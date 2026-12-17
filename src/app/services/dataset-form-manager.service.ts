@@ -762,19 +762,19 @@ export class DatasetFormManagerService {
     }, null, this.requestFactory);
 
     //ignition probability
-    let ignitionProbDayLead00 = new VisDatasetItem(false, true, "", "", "Ignition Probability", "Ignition Probability", [0, 1], [true, true], ignitionProbLead00TimeseriesData, [ignitionProbLead00TimeseriesData], true, {
+    let ignitionProbDayLead00 = new VisDatasetItem(false, true, "", "", "Wildfire Potential Index", "Wildfire Potential Index", [0, 1], [true, true], ignitionProbLead00TimeseriesData, [ignitionProbLead00TimeseriesData], true, {
       period: "day",
       lead: "lead00"
     }, null, this.requestFactory);
-    let ignitionProbDayLead01 = new VisDatasetItem(false, true, "", "", "Ignition Probability", "Predicted Ignition Probability +1 day", [0, 1], [true, true], ignitionProbLead01TimeseriesData, [ignitionProbLead01TimeseriesData], true, {
+    let ignitionProbDayLead01 = new VisDatasetItem(false, true, "", "", "Wildfire Potential Index", "Predicted Wildfire Potential Index +1 day", [0, 1], [true, true], ignitionProbLead01TimeseriesData, [ignitionProbLead01TimeseriesData], true, {
       period: "day",
       lead: "lead01"
     }, null, this.requestFactory);
-    let ignitionProbDayLead02 = new VisDatasetItem(false, true, "", "", "Ignition Probability", "Predicted Ignition Probability +2 days", [0, 1], [true, true], ignitionProbLead02TimeseriesData, [ignitionProbLead02TimeseriesData], true, {
+    let ignitionProbDayLead02 = new VisDatasetItem(false, true, "", "", "Wildfire Potential Index", "Predicted Wildfire Potential Index +2 days", [0, 1], [true, true], ignitionProbLead02TimeseriesData, [ignitionProbLead02TimeseriesData], true, {
       period: "day",
       lead: "lead02"
     }, null, this.requestFactory);
-    let ignitionProbDayLead03 = new VisDatasetItem(false, true, "", "", "Ignition Probability", "Predicted Ignition Probability +3 days", [0, 1], [true, true], ignitionProbLead03TimeseriesData, [ignitionProbLead03TimeseriesData], true, {
+    let ignitionProbDayLead03 = new VisDatasetItem(false, true, "", "", "Wildfire Potential Index", "Predicted Wildfire Potential Index +3 days", [0, 1], [true, true], ignitionProbLead03TimeseriesData, [ignitionProbLead03TimeseriesData], true, {
       period: "day",
       lead: "lead03"
     }, null, this.requestFactory);
@@ -827,7 +827,7 @@ export class DatasetFormManagerService {
     let dsTemperatureDatasetDisplayData = new DisplayData("Downscaled future projections for temperature data.", "Temperature Projections", "ds_temp");
     let ndviDatasetDisplayData = new DisplayData("NDVI is used to quantify vegetation greenness and is useful in understanding vegetation density and assessing changes in plant health. NDVI is calculated as a ratio between the red (R) and near infrared (NIR) values", "Normalized Difference Vegetation Index (NDVI)", "ndvi");
     let rhDatasetDisplayData = new DisplayData("Relative humidity data", "Relative Humidity", "rh");
-    let ignitionProbDatasetDisplayData = new DisplayData("Probability of large (8+ acre) fire ignition based on current and past climate conditions", "Ignition Probability", "ignition_probability");
+    let ignitionProbDatasetDisplayData = new DisplayData("Probability of large (8+ acre) fire ignition based on current and past climate conditions", "Wildfire Potential Index", "ignition_probability");
     let spiDatasetDisplayData = new DisplayData("The Standardized Precipitation Index (SPI) is a drought index based solely on rainfall data. It is calculated by fitting a gamma probability distribution to long-term precipitation records and standardizing the results. Values below -1 are typically classified as drought conditions. The more negative the SPI value, the more severe the drought.", "Standardized Precipitation Index (SPI)", "spi");
 
     let contemporaryRainfallClimatologyDatasetDisplayData = new DisplayData("Mean rainfall climatologies", "Mean Rainfall", "contemporary_mean_rf_climatology");
@@ -977,7 +977,7 @@ export class DatasetFormManagerService {
     let metadataDisplayData = new DisplayData("Gridded map product metadata and error metrics.", "Metadata and Error Metrics", "metadata");
     let stationPartialDisplayData = new DisplayData("Processed station data including each station's metadata and values over a period of time", "Station Data", "station_data");
     let ndviDisplayData = new DisplayData("A gridded normalized difference vegetation index (NDVI) map representing estimated values over the state of Hawaiʻi.", "NDVI Map", "data_map");
-    let ignitionProbMapDisplayData = new DisplayData("A gridded ignition probability map representing the likelihood of large (8+ acre) fire ignition based on current and past climate conditions over the state of Hawaiʻi.", "Ignition Probability Map", "data_map");
+    let ignitionProbMapDisplayData = new DisplayData("A gridded Wildfire Potential Index map representing the likelihood of large (8+ acre) fire ignition based on current and past climate conditions over the state of Hawaiʻi.", "Wildfire Potential Index Map", "data_map");
     let spiMapDisplayData = new DisplayData("A gridded standardized precipitation index (SPI) map representing a drought index based solely on rainfall data. It is calculated by fitting a gamma probability distribution to long-term precipitation records and standardizing the results.", "SPI Map", "data_map");
     let rhMapDisplayData = new DisplayData("A gridded relative humidity map representing estimated relative humidity percentages over the state of Hawaiʻi.", "Relative Humidity Map", "data_map");
     let climatologyRainfallMapDisplayData = new DisplayData("A gridded map displaying the average estimated rainfall over the selected time period.", "Rainfall Map", "data_map");
@@ -1130,19 +1130,19 @@ export class DatasetFormManagerService {
     let ignitionProbDayLead00ExportItem = new ExportDatasetItem([ignitionProbMapGroup], {
       period: "day",
       lead: "lead00"
-    }, "Daily Ignition Probability", ignitionProbLead00TimeseriesData, this.requestFactory);
+    }, "Daily Wildfire Potential Index", ignitionProbLead00TimeseriesData, this.requestFactory);
     let ignitionProbDayLead01ExportItem = new ExportDatasetItem([ignitionProbPredictionMapGroup], {
       period: "day",
       lead: "lead01"
-    }, "Daily Ignition Probability", ignitionProbLead01TimeseriesData, this.requestFactory);
+    }, "Daily Wildfire Potential Index", ignitionProbLead01TimeseriesData, this.requestFactory);
     let ignitionProbDayLead02ExportItem = new ExportDatasetItem([ignitionProbPredictionMapGroup], {
       period: "day",
       lead: "lead02"
-    }, "Daily Ignition Probability", ignitionProbLead02TimeseriesData, this.requestFactory);
+    }, "Daily Wildfire Potential Index", ignitionProbLead02TimeseriesData, this.requestFactory);
     let ignitionProbDayLead03ExportItem = new ExportDatasetItem([ignitionProbPredictionMapGroup], {
       period: "day",
       lead: "lead03"
-    }, "Daily Ignition Probability", ignitionProbLead03TimeseriesData, this.requestFactory);
+    }, "Daily Wildfire Potential Index", ignitionProbLead03TimeseriesData, this.requestFactory);
     //spi
     let spiMonthTimescale001ExportItem = new ExportDatasetItem([spiMapGroup], {
       period: "month",
