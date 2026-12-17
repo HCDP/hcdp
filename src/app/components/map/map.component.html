@@ -10,10 +10,9 @@
       [opacity]="opacity"
       (opacityChange)="setOpacity($event)"
       (colorScheme)="setColorScheme($event)"
-      defaultScheme="viridis"
-      [reverseColors]="dataset.reverseColors"
-      [dataRange]="dataset.dataRange"
-      [displayStyle]="dataset.displayStyle"
+      [defaultScheme]="defaultColorScheme"
+      [dataset]="dataset"
+      [options]="datasetOptions"
     ></app-leaflet-layer-control-extension>
     <app-leaflet-color-scale
       [map]="map"

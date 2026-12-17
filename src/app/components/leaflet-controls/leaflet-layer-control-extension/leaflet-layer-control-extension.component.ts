@@ -8,7 +8,7 @@ import { ColorGeneratorService, XMLColorSchemeData } from 'src/app/services/rast
 import { ColorScale } from 'src/app/models/colorScale';
 import { CustomColorSchemeService } from 'src/app/services/helpers/custom-color-scheme.service';
 import { AssetManagerService } from 'src/app/services/util/asset-manager.service';
-import { DisplayStyle } from 'src/app/services/dataset-form-manager.service';
+import { VisDatasetItem } from 'src/app/services/dataset-form-manager.service';
 import { StringMap } from 'src/app/models/types';
 
 @Component({
@@ -19,9 +19,14 @@ import { StringMap } from 'src/app/models/types';
 export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges {
 
   private _map: Map;
+  private _defaultScheme: string;
   public control: Control.Layers;
   private layers: Layer;
   public schemeControl: FormControl;
+
+  public useExtremeControl: FormControl;
+  public usePseudoLogControl: FormControl;
+  public convertSI: FormControl;
 
   private lastDirect = "viridis";
   private directColorSchemes = {
@@ -29,10 +34,14 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
     usgs: "USGS",
     viridis: "Viridis",
     turbo: "Turbo",
+    diverging: "Diverging",
     tacc3: "TACC 3-wave",
     tacc4: "TACC 4-wave",
-    tacc5: "TACC 5-wave"
+    tacc5: "TACC 5-wave",
+    nwsRadar: "NWS Radar"
   }
+
+  logScaleValidSchemes = ["mono", "viridis", "turbo", "diverging", "nwsRadar"];
 
   private lastDiverging = "diverging";
   private divergingColorSchemes = {
@@ -45,13 +54,19 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
   private forbiddenNames: Set<string>;
   private debounce: boolean;
 
-  @Input() opacity: number;
   @Output() opacityChange: EventEmitter<number>;
   @Output() colorScheme: EventEmitter<ColorScale>;
-  @Input() defaultScheme: string;
-  @Input() reverseColors: boolean;
-  @Input() dataRange: [number, number];
-  @Input() displayStyle: DisplayStyle;
+  
+  @Input() opacity: number;
+  @Input() dataset: VisDatasetItem;
+  @Input() options: StringMap;
+
+  @Input() set defaultScheme(defaultScheme: string) {
+    if(defaultScheme) {
+      this._defaultScheme = defaultScheme;
+      this.schemeControl.setValue(defaultScheme);
+    }
+  }
 
   @Input() set map(map: Map) {
     if(map) {
@@ -98,7 +113,7 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if(this.displayStyle == "standard") {
+    if(this.dataset.displayStyle == "standard") {
       this.baseColorSchemes = this.directColorSchemes;
       this.schemeControl.setValue(this.lastDirect);
     }
@@ -112,6 +127,9 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
     this.opacityChange = new EventEmitter<number>();
     this.colorScheme = new EventEmitter<ColorScale>();
     this.schemeControl = new FormControl();
+    this.useExtremeControl = new FormControl(false);
+    this.usePseudoLogControl = new FormControl(false);
+    this.convertSI = new FormControl(false);
     this.customColorSchemes = {};
     let forbiddenNames = Object.values(this.directColorSchemes).concat(Object.values(this.divergingColorSchemes))
     this.forbiddenNames = new Set<string>(forbiddenNames);
@@ -124,13 +142,24 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
     this.forbiddenNames.delete(name);
     //if deleting the active color scheme reset to the default scheme
     if(this.schemeControl.value == tag) {
-      this.schemeControl.setValue(this.defaultScheme);
+      this.schemeControl.setValue(this._defaultScheme);
     }
   }
 
   ngOnInit() {
+    this.useExtremeControl.valueChanges.subscribe(() => {
+      this.schemeControl.setValue(this.schemeControl.value);
+    });
+    this.usePseudoLogControl.valueChanges.subscribe(() => {
+      this.schemeControl.setValue(this.schemeControl.value);
+    });
+    this.convertSI.valueChanges.subscribe(() => {
+      this.schemeControl.setValue(this.schemeControl.value);
+    });
+
+
     this.schemeControl.valueChanges.subscribe((scheme: string) => {
-      if(this.displayStyle == "standard") {
+      if(this.dataset.displayStyle == "standard") {
         this.lastDirect = scheme;
       }
       else {
@@ -173,7 +202,7 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
             let reversionValue = chain.getLastValidValue();
             //no valid value, revert to default, should be impossible
             if(reversionValue === null) {
-              reversionValue = this.defaultScheme
+              reversionValue = this._defaultScheme
             }
             this.schemeControl.setValue(reversionValue);
           }
@@ -181,12 +210,67 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
       }
 
     });
-    this.schemeControl.setValue(this.defaultScheme);
+    this.schemeControl.setValue(this._defaultScheme);
   }
 
   ngOnDestroy() {
     this._map.removeControl(this.control);
   }
+
+  pseudoLog(value: number, base = Math.E) {
+    const lnValue = Math.sign(value) * Math.log1p(Math.abs(value));
+    return lnValue / Math.log(base);
+  }
+
+  isDailyRainfall(): boolean {
+    let { datatype, period } = this.dataset.rasterParams;
+    return datatype == "rainfall" && period == "day";
+  }
+
+  getSIDatatype() {
+    // Climatologies can also be translated and have variable set to rainfall or air_temperature
+    let { datatype, variable } = this.dataset.rasterParams;
+    // combine
+    if(variable) {
+      datatype = variable;
+    }
+    // normalize
+    if(datatype == "air_temperature") {
+      datatype = "temperature";
+    }
+    return datatype;
+  }
+
+  getSIUnitInjector(): string {
+    let unitTranslation = "";
+    let datatype = this.getSIDatatype();
+    if(datatype == "rainfall") {
+      unitTranslation = this.convertSI.value ? "in" : "mm";
+    }
+    else if(datatype == "temperature") {
+      unitTranslation = this.convertSI.value ? "°F" : "°C";
+    }
+    return unitTranslation;
+  }
+
+  getSITranslation(): ((value: number) => number) | null {
+    let siTranslator: ((value: number) => number) | null = null;
+    
+    let datatype = this.getSIDatatype();
+    if(datatype == "rainfall") {
+      siTranslator = (value: number) => {
+        return value / 25.4;
+      };
+    }
+    else if(datatype == "temperature") {
+      siTranslator = (value: number) => {
+        return (value * 9/5) + 32;
+      };
+    }
+
+    return siTranslator;
+  }
+
 
   setOpacity(event: MatSliderChange): void {
     this.opacityChange.emit(event.value);
@@ -233,11 +317,39 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
   //note you are recomputing the color scheme every time one is selected, only really need to compute first times selected with current params/precompute all, maybe should change this
   //also wouldn't need promise chaining and all that if precomputed
   getColorScheme(scheme: string): Promise<[string, ColorScale]> {
-    let range: [number, number] = this.dataRange;
-    let reverseColors: boolean = this.reverseColors;
+    // sketchy but works
+    let range: [number, number] = this.isDailyRainfall() && this.useExtremeControl.value ? [0, 250] : this.dataset.dataRange;
+    let reverseColors: boolean = this.dataset.reverseColors;
+
+    let domainTranslation = (value: number): number => {
+      if(this.usePseudoLogControl.value) {
+        return this.pseudoLog(value);
+      }
+      return value;
+    }
+
+    // Extremely hacky unit fix
+    setTimeout(() => {
+      let injectionUnits = this.getSIUnitInjector();
+      if(injectionUnits) {
+        const scale = (window as any).leafletScale;
+        if (scale) {
+          scale.units = injectionUnits;
+        }
+      }
+    }, 0);
+    
+    
+    let scaleTranslation = (value: number): number => {
+      let siTranslator = this.getSITranslation();
+      if(this.convertSI.value && siTranslator) {
+        return siTranslator(value);
+      }
+      return value;
+    }
 
     let getColorSchemeFromAssetFile = (fname: string, reverse?: boolean): Promise<ColorScale> => {
-      return this.colors.getColorSchemeFromAssetFile(fname, range, reverse).then((data: XMLColorSchemeData) => {
+      return this.colors.getColorSchemeFromAssetFile(fname, range, scaleTranslation, reverse).then((data: XMLColorSchemeData) => {
         return data.colors;
       });
     }
@@ -245,42 +357,54 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
     let p: Promise<[string, ColorScale]>;
     switch(scheme) {
       case "mono": {
-        let colorScheme = this.colors.getDefaultMonochromaticRainfallColorScale(range, reverseColors);
+        let colorScheme = this.colors.getDefaultMonochromaticRainfallColorScale(range, reverseColors, domainTranslation, scaleTranslation);
         let data: [string, ColorScale] = [scheme, colorScheme]
         p = Promise.resolve(data);
         break;
       }
       case "rainbow": {
-        let colorScheme = this.colors.getDefaultRainbowRainfallColorScale(range, reverseColors);
+        let colorScheme = this.colors.getDefaultRainbowRainfallColorScale(range, reverseColors, domainTranslation, scaleTranslation);
+        let data: [string, ColorScale] = [scheme, colorScheme]
+        p = Promise.resolve(data);
+        break;
+      }
+      case "reverseRainbow": {
+        let colorScheme = this.colors.getDefaultRainbowRainfallColorScale(range, !reverseColors, domainTranslation, scaleTranslation);
+        let data: [string, ColorScale] = [scheme, colorScheme]
+        p = Promise.resolve(data);
+        break;
+      }
+      case "nwsRadar": {
+        let colorScheme = this.colors.getNWSRadarColorScale(range, reverseColors, domainTranslation, scaleTranslation);
         let data: [string, ColorScale] = [scheme, colorScheme]
         p = Promise.resolve(data);
         break;
       }
       case "turbo": {
-        let colorScheme = this.colors.getTurboColorScale(range, reverseColors);
+        let colorScheme = this.colors.getTurboColorScale(range, reverseColors, domainTranslation, scaleTranslation);
         let data: [string, ColorScale] = [scheme, colorScheme]
         p = Promise.resolve(data);
         break;
       }
       case "usgs": {
-        let colorScheme = this.colors.getUSGSColorScale(range, reverseColors);
+        let colorScheme = this.colors.getUSGSColorScale(range, reverseColors, scaleTranslation);
         let data: [string, ColorScale] = [scheme, colorScheme]
         p = Promise.resolve(data);
         break;
       }
       case "viridis": {
-        let colorScheme = this.colors.getViridisColorScale(range, reverseColors);
+        let colorScheme = this.colors.getViridisColorScale(range, reverseColors, domainTranslation, scaleTranslation);
         let data: [string, ColorScale] = [scheme, colorScheme]
         p = Promise.resolve(data);
         break;
       }
       case "diverging": {
         let colorScheme: ColorScale;
-        if(this.displayStyle == "increasing") {
-          colorScheme = this.colors.getIncreasingColorScale(range, true);
+        if(this.dataset.displayStyle == "increasing") {
+          colorScheme = this.colors.getIncreasingColorScale(range, true, domainTranslation, scaleTranslation);
         }
         else {
-          colorScheme = this.colors.getDivergentColorScale(range, reverseColors);
+          colorScheme = this.colors.getDivergentColorScale(range, reverseColors, domainTranslation, scaleTranslation);
         }
         let data: [string, ColorScale] = [scheme, colorScheme]
         p = Promise.resolve(data);
@@ -345,7 +469,7 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
         if(schemeData) {
           const { xml, reverse } = schemeData;
           //reload to ensure scale data is updated when changed
-          p = this.colors.getColorSchemeFromXML(xml, range, reverse).then((schemeData: XMLColorSchemeData) => {
+          p = this.colors.getColorSchemeFromXML(xml, range, scaleTranslation, reverse).then((schemeData: XMLColorSchemeData) => {
             let colorScale = schemeData.colors;
             let data: [string, ColorScale] = [scheme, colorScale];
             return data;
@@ -354,7 +478,7 @@ export class LeafletLayerControlExtensionComponent implements OnInit, OnChanges 
         //failsafe, should never happen (should only happen if reverting after deletion, before default loads, which should be pretty much impossible in practice), but keep just in case
         //just return recursive call with default scheme
         else {
-          p = this.getColorScheme(this.defaultScheme);
+          p = this.getColorScheme(this._defaultScheme);
         }
       }
     }
